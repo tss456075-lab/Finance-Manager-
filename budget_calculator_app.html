@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Advanced budget calculator with multiple budgeting methods">
+    <meta name="theme-color" content="#3b82f6">
+    <title>Budget Pro - Smart Financial Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .dark {
+            color-scheme: dark;
+        }
+        
+        .slide-enter {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .badge {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #3b82f6;
+            outline-offset: 2px;
+        }
+        
+        .dark input:focus, .dark select:focus, .dark textarea:focus {
+            outline-color: #60a5fa;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .dark .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .dark .stat-card {
+            background: linear-gradient(135deg, rgba(31,41,55,0.9) 0%, rgba(31,41,55,0.7) 100%);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 min-h-screen transition-colors duration-300">
+    
+    <!-- Navigation -->
+    <nav class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md shadow-lg sticky top-0 z-50 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="gradient-bg p-2 rounded-xl">
+                        <span class="text-3xl">💰</span>
+                    </div>
+                    <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Budget Pro</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="themeToggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition" aria-label="Toggle theme">
+                        <span class="text-2xl" id="themeIcon">🌙</span>
+                    </button>
+                    <button id="exportBtn" class="hidden sm:flex items-center space-x-2 px-4 py-2 gradient-bg text-white rounded-lg hover:opacity-90 transition shadow-lg">
+                        <span>📊</span>
+                        <span>Export</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card rounded-2xl shadow-xl p-6 slide-enter card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">Total Income</p>
+                        <p class="text-3xl font-bold text-green-600 dark:text-green-400 mt-1" id="totalIncome">$0.00</p>
+                    </div>
+                    <div class="bg-green-100 dark:bg-green-900 p-4 rounded-xl">
+                        <span class="text-4xl">💵</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-2xl shadow-xl p-6 slide-enter card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">Total Expenses</p>
+                        <p class="text-3xl font-bold text-red-600 dark:text-red-400 mt-1" id="totalExpenses">$0.00</p>
+                    </div>
+                    <div class="bg-red-100 dark:bg-red-900 p-4 rounded-xl">
+                        <span class="text-4xl">💸</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-2xl shadow-xl p-6 slide-enter card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">Balance</p>
+                        <p class="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-1" id="balance">$0.00</p>
+                    </div>
+                    <div class="bg-blue-100 dark:bg-blue-900 p-4 rounded-xl">
+                        <span class="text-4xl">💰</span>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-2xl shadow-xl p-6 slide-enter card-hover transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">Achievements</p>
+                        <p class="text-3xl font-bold text-purple-600 dark:text-purple-400 mt-1" id="badgeCount">0</p>
+                    </div>
+                    <div class="bg-purple-100 dark:bg-purple-900 p-4 rounded-xl">
+                        <span class="text-4xl">🏆</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl mb-8 overflow-hidden transition-colors duration-300">
+            <div class="flex overflow-x-auto">
+                <button class="tab-btn active px-6 py-4 font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 whitespace-nowrap transition-all duration-300" data-tab="dashboard">📊 Dashboard</button>
+                <button class="tab-btn px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap transition-all duration-300" data-tab="income">💵 Income</button>
+                <button class="tab-btn px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap transition-all duration-300" data-tab="expenses">💸 Expenses</button>
+                <button class="tab-btn px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap transition-all duration-300" data-tab="budget">🎯 Budget Method</button>
+                <button class="tab-btn px-6 py-4 font-semibold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap transition-all duration-300" data-tab="settings">⚙️ Settings</button>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="tabContent">
+            
+            <!-- Dashboard Tab -->
+            <div class="tab-content active" data-content="dashboard">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">🍕</span> Spending by Category
+                        </h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">📈</span> Income vs Expenses
+                        </h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">💼</span> Budget Breakdown
+                        </h3>
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">🏆</span> Achievements
+                        </h3>
+                        <div id="achievementsList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Income Tab -->
+            <div class="tab-content hidden" data-content="income">
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 mb-6 card-hover transition-all duration-300">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                        <span class="mr-2">➕</span> Add Income
+                    </h3>
+                    <form id="incomeForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <input type="text" id="incomeSource" placeholder="Source (e.g., Salary)" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <input type="number" id="incomeAmount" placeholder="Amount" step="0.01" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <input type="date" id="incomeDate" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <button type="submit" class="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all font-semibold shadow-lg">Add Income</button>
+                    </form>
+                </div>
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 transition-all duration-300">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                        <span class="mr-2">📋</span> Income History
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200 dark:border-gray-700">
+                                    <th class="text-left py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Date</th>
+                                    <th class="text-left py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Source</th>
+                                    <th class="text-right py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Amount</th>
+                                    <th class="text-right py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incomeList" class="text-gray-800 dark:text-gray-300"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expenses Tab -->
+            <div class="tab-content hidden" data-content="expenses">
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 mb-6 card-hover transition-all duration-300">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                        <span class="mr-2">➕</span> Add Expense
+                    </h3>
+                    <form id="expenseForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <input type="text" id="expenseDescription" placeholder="Description" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <input type="number" id="expenseAmount" placeholder="Amount" step="0.01" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <select id="expenseCategory" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                            <option value="">Select Category</option>
+                            <option value="Housing">🏠 Housing</option>
+                            <option value="Food">🍔 Food</option>
+                            <option value="Transportation">🚗 Transportation</option>
+                            <option value="Entertainment">🎮 Entertainment</option>
+                            <option value="Healthcare">🏥 Healthcare</option>
+                            <option value="Shopping">🛍️ Shopping</option>
+                            <option value="Bills">📄 Bills</option>
+                            <option value="Other">📦 Other</option>
+                        </select>
+                        <input type="date" id="expenseDate" required class="px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <button type="submit" class="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all font-semibold shadow-lg">Add Expense</button>
+                    </form>
+                </div>
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 transition-all duration-300">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 space-y-3 sm:space-y-0">
+                        <h3 class="text-xl font-bold text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">📋</span> Expense History
+                        </h3>
+                        <input type="text" id="expenseSearch" placeholder="🔍 Search expenses..." class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white w-full sm:w-64 focus:ring-2 focus:ring-blue-500 transition-all">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200 dark:border-gray-700">
+                                    <th class="text-left py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Date</th>
+                                    <th class="text-left py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Description</th>
+                                    <th class="text-left py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Category</th>
+                                    <th class="text-right py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Amount</th>
+                                    <th class="text-right py-3 px-4 text-gray-600 dark:text-gray-400 font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenseList" class="text-gray-800 dark:text-gray-300"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Method Tab -->
+            <div class="tab-content hidden" data-content="budget">
+                <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 mb-6 card-hover transition-all duration-300">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                        <span class="mr-2">🎯</span> Select Budget Method
+                    </h3>
+                    <select id="budgetMethod" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl text-lg dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                        <option value="50-30-20">50/30/20 Rule (Needs/Wants/Savings)</option>
+                        <option value="zero-based">Zero-Based Budgeting</option>
+                        <option value="envelope">Envelope Method</option>
+                        <option value="pay-yourself">Pay Yourself First</option>
+                        <option value="reverse">Reverse Budgeting</option>
+                        <option value="line-item">Line-Item Budgeting</option>
+                    </select>
+                    <div id="budgetMethodDescription" class="mt-4 p-4 bg-blue-50 dark:bg-blue-900/30 rounded-xl text-gray-700 dark:text-gray-300"></div>
+                </div>
+                <div id="budgetDetails" class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 transition-all duration-300"></div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div class="tab-content hidden" data-content="settings">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">🌍</span> Currency & Locale
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Currency</label>
+                                <select id="currencySelect" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                                    <option value="USD">USD - US Dollar ($)</option>
+                                    <option value="EUR">EUR - Euro (€)</option>
+                                    <option value="GBP">GBP - British Pound (£)</option>
+                                    <option value="JPY">JPY - Japanese Yen (¥)</option>
+                                    <option value="CAD">CAD - Canadian Dollar ($)</option>
+                                    <option value="AUD">AUD - Australian Dollar ($)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Date Format</label>
+                                <select id="dateFormat" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-700 dark:text-white focus:ring-2 focus:ring-blue-500 transition-all">
+                                    <option value="en-US">MM/DD/YYYY (US)</option>
+                                    <option value="en-GB">DD/MM/YYYY (UK)</option>
+                                    <option value="ja-JP">YYYY/MM/DD (ISO)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">🔔</span> Notifications
+                        </h3>
+                        <div class="space-y-4">
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+                                <input type="checkbox" id="dailyReminder" class="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500">
+                                <span class="text-gray-700 dark:text-gray-300">Daily budget reminder</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+                                <input type="checkbox" id="budgetAlert" class="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500">
+                                <span class="text-gray-700 dark:text-gray-300">Alert when nearing budget limit</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+                                <input type="checkbox" id="savingsMilestone" class="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500">
+                                <span class="text-gray-700 dark:text-gray-300">Savings milestone notifications</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">💾</span> Data Management
+                        </h3>
+                        <div class="space-y-3">
+                            <button id="exportCSV" class="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl hover:from-green-600 hover:to-green-700 transition-all font-semibold shadow-lg">📥 Export to CSV</button>
+                            <button id="exportPDF" class="w-full px-4 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all font-semibold shadow-lg">📄 Export to PDF</button>
+                            <button id="clearData" class="w-full px-4 py-3 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-xl hover:from-gray-600 hover:to-gray-700 transition-all font-semibold shadow-lg">🗑️ Clear All Data</button>
+                        </div>
+                    </div>
+                    <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-xl p-6 card-hover transition-all duration-300">
+                        <h3 class="text-xl font-bold mb-4 text-gray-800 dark:text-white flex items-center">
+                            <span class="mr-2">ℹ️</span> About
+                        </h3>
+                        <p class="text-gray-600 dark:text-gray-400 mb-2 font-semibold">Budget Pro v1.0.0</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-500 leading-relaxed">A comprehensive budgeting tool with multiple methods, PWA support, and advanced analytics. Built for modern financial management.</p>
+                        <div class="mt-4 p-3 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/30 dark:to-purple-900/30 rounded-xl">
+                            <p class="text-xs text-gray-600 dark:text-gray-400">
+                                <strong>Keyboard Shortcuts:</strong><br>
+                                Ctrl+K - Quick add expense<br>
+                                Ctrl+I - Quick add income
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            income: [],
+            expenses: [],
+            budgetMethod: '50-30-20',
+            currency: 'USD',
+            dateFormat: 'en-US',
+            theme: 'light',
+            settings: {
+                dailyReminder: false,
+                budgetAlert: true,
+                savingsMilestone: true
+            },
+            achievements: [],
+            history: []
+        };
+
+        const currencySymbols = {
+            USD: '$', EUR: '€', GBP: '£', JPY: '¥', CAD: 'C$', AUD: 'A$'
+        };
+
+        const budgetDescriptions = {
+            '50-30-20': 'Allocate 50% to needs, 30% to wants, and 20% to savings/debt.',
+            'zero-based': 'Every dollar is assigned a job. Income minus expenses equals zero.',
+            'envelope': 'Allocate cash to different spending categories (envelopes).',
+            'pay-yourself': 'Set aside savings first, then budget the rest.',
+            'reverse': 'Deduct savings/investments first, spend what remains.',
+            'line-item': 'Detailed tracking of every expense category with specific limits.'
+        };
+
+        function init() {
+            loadState();
+            setupEventListeners();
+            updateUI();
+            initCharts();
+            checkAchievements();
+            setTodayDate();
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('budgetProData');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                Object.assign(state, parsed);
+            }
+            applyTheme();
+        }
+
+        function saveState() {
+            localStorage.setItem('budgetProData', JSON.stringify(state));
+        }
+
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('incomeDate').value = today;
+            document.getElementById('expenseDate').value = today;
+        }
+
+        function setupEventListeners() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => switchTab(e.target.dataset.tab));
+            });
+
+            document.getElementById('incomeForm').addEventListener('submit', addIncome);
+            document.getElementById('expenseForm').addEventListener('submit', addExpense);
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            document.getElementById('budgetMethod').addEventListener('change', (e) => {
+                state.budgetMethod = e.target.value;
+                saveState();
+                updateBudgetDetails();
+            });
+
+            document.getElementById('currencySelect').addEventListener('change', (e) => {
+                state.currency = e.target.value;
+                saveState();
+                updateUI();
+            });
+
+            document.getElementById('dateFormat').addEventListener('change', (e) => {
+                state.dateFormat = e.target.value;
+                saveState();
+                updateUI();
+            });
+
+            ['dailyReminder', 'budgetAlert', 'savingsMilestone'].forEach(id => {
+                document.getElementById(id).addEventListener('change', (e) => {
+                    state.settings[id] = e.target.checked;
+                    saveState();
+                });
+            });
+
+            document.getElementById('exportCSV').addEventListener('click', exportCSV);
+            document.getElementById('exportPDF').addEventListener('click', exportPDF);
+            document.getElementById('exportBtn').addEventListener('click', exportCSV);
+            document.getElementById('clearData').addEventListener('click', clearAllData);
+            document.getElementById('expenseSearch').addEventListener('input', filterExpenses);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-600', 'text-blue-600', 'dark:text-blue-400');
+                btn.classList.add('text-gray-600', 'dark:text-gray-400');
+            });
+            const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+            activeBtn.classList.add('active', 'border-blue-600', 'text-blue-600', 'dark:text-blue-400');
+            activeBtn.classList.remove('text-gray-600', 'dark:text-gray-400');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('active');
+            });
+            const activeContent = document.querySelector(`[data-content="${tabName}"]`);
+            activeContent.classList.remove('hidden');
+            activeContent.classList.add('active');
+
+            if (tabName === 'budget') {
+                updateBudgetDetails();
+            }
+        }
+
+        function addIncome(e) {
+            e.preventDefault();
+            const income = {
+                id: Date.now(),
+                source: document.getElementById('incomeSource').value,
+                amount: parseFloat(document.getElementById('incomeAmount').value),
+                date: document.getElementById('incomeDate').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            state.income.push(income);
+            state.history.push({ action: 'add_income', data: income, timestamp: new Date().toISOString() });
+            saveState();
+            updateUI();
+            checkAchievements();
+            e.target.reset();
+            setTodayDate();
+            showNotification('Income added successfully! 💰', 'success');
+        }
+
+        function deleteIncome(id) {
+            if (confirm('Delete this income entry?')) {
+                const income = state.income.find(i => i.id === id);
+                state.income = state.income.filter(i => i.id !== id);
+                state.history.push({ action: 'delete_income', data: income, timestamp: new Date().toISOString() });
+                saveState();
+                updateUI();
+            }
+        }
+
+        function renderIncomeList() {
+            const list = document.getElementById('incomeList');
+            if (state.income.length === 0) {
+                list.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500 dark:text-gray-400">No income entries yet. Add your first one above!</td></tr>';
+                return;
+            }
+
+            list.innerHTML = state.income
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .map(income => `
+                    <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                        <td class="py-3 px-4">${formatDate(income.date)}</td>
+                        <td class="py-3 px-4">${escapeHtml(income.source)}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-green-600 dark:text-green-400">${formatCurrency(income.amount)}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="deleteIncome(${income.id})" class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-semibold transition">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function addExpense(e) {
+            e.preventDefault();
+            const expense = {
+                id: Date.now(),
+                description: document.getElementById('expenseDescription').value,
+                amount: parseFloat(document.getElementById('expenseAmount').value),
+                category: document.getElementById('expenseCategory').value,
+                date: document.getElementById('expenseDate').value,
+                timestamp: new Date().toISOString()
+            };
+            
+            state.expenses.push(expense);
+            state.history.push({ action: 'add_expense', data: expense, timestamp: new Date().toISOString() });
+            saveState();
+            updateUI();
+            checkAchievements();
+            checkBudgetAlerts();
+            e.target.reset();
+            setTodayDate();
+            showNotification('Expense added successfully! 📝', 'success');
+        }
+
+        function deleteExpense(id) {
+            if (confirm('Delete this expense?')) {
+                const expense = state.expenses.find(e => e.id === id);
+                state.expenses = state.expenses.filter(e => e.id !== id);
+                state.history.push({ action: 'delete_expense', data: expense, timestamp: new Date().toISOString() });
+                saveState();
+                updateUI();
+            }
+        }
+
+        function filterExpenses() {
+            const query = document.getElementById('expenseSearch').value.toLowerCase();
+            const filtered = state.expenses.filter(e => 
+                e.description.toLowerCase().includes(query) ||
+                e.category.toLowerCase().includes(query)
+            );
+            renderExpenseList(filtered);
+        }
+
+        function renderExpenseList(expenses = state.expenses) {
+            const list = document.getElementById('expenseList');
+            if (expenses.length === 0) {
+                list.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500 dark:text-gray-400">No expenses found.</td></tr>';
+                return;
+            }
+
+            list.innerHTML = expenses
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .map(expense => `
+                    <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                        <td class="py-3 px-4">${formatDate(expense.date)}</td>
+                        <td class="py-3 px-4">${escapeHtml(expense.description)}</td>
+                        <td class="py-3 px-4">${expense.category}</td>
+                        <td class="py-3 px-4 text-right font-semibold text-red-600 dark:text-red-400">${formatCurrency(expense.amount)}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="deleteExpense(${expense.id})" class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 font-semibold transition">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function updateBudgetDetails() {
+            const method = state.budgetMethod;
+            const descEl = document.getElementById('budgetMethodDescription');
+            const detailsEl = document.getElementById('budgetDetails');
+            
+            descEl.innerHTML = `<p class="text-sm">${budgetDescriptions[method]}</p>`;
+            
+            const totalIncome = calculateTotalIncome();
+            const totalExpenses = calculateTotalExpenses();
+            
+            let content = '';
+            
+            switch(method) {
+                case '50-30-20':
+                    const needs = totalIncome * 0.5;
+                    const wants = totalIncome * 0.3;
+                    const savings = totalIncome * 0.2;
+                    content = `
+                        <h4 class="text-lg font-bold mb-4 text-gray-800 dark:text-white">50/30/20 Budget Allocation</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-6 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900 dark:to-green-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Needs (50%)</p>
+                                <p class="text-3xl font-bold text-green-600 dark:text-green-400">${formatCurrency(needs)}</p>
+                            </div>
+                            <div class="p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Wants (30%)</p>
+                                <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">${formatCurrency(wants)}</p>
+                            </div>
+                            <div class="p-6 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Savings (20%)</p>
+                                <p class="text-3xl font-bold text-purple-600 dark:text-purple-400">${formatCurrency(savings)}</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                    
+                case 'zero-based':
+                    const remaining = totalIncome - totalExpenses;
+                    content = `
+                        <h4 class="text-lg font-bold mb-4 text-gray-800 dark:text-white">Zero-Based Budget</h4>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center p-4 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900 dark:to-green-800 rounded-xl shadow-lg">
+                                <span class="text-gray-700 dark:text-gray-300 font-medium">Total Income</span>
+                                <span class="font-bold text-xl text-green-600 dark:text-green-400">${formatCurrency(totalIncome)}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-4 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-900 dark:to-red-800 rounded-xl shadow-lg">
+                                <span class="text-gray-700 dark:text-gray-300 font-medium">Total Allocated</span>
+                                <span class="font-bold text-xl text-red-600 dark:text-red-400">${formatCurrency(totalExpenses)}</span>
+                            </div>
+                            <div class="flex justify-between items-center p-4 ${remaining === 0 ? 'bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900 dark:to-green-800' : 'bg-gradient-to-r from-yellow-50 to-yellow-100 dark:from-yellow-900 dark:to-yellow-800'} rounded-xl shadow-lg">
+                                <span class="text-gray-700 dark:text-gray-300 font-medium">Unallocated</span>
+                                <span class="font-bold text-xl ${remaining === 0 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}">${formatCurrency(remaining)}</span>
+                            </div>
+                            ${remaining !== 0 ? `<p class="text-sm text-yellow-600 dark:text-yellow-400 p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded-lg">⚠️ Allocate remaining ${formatCurrency(Math.abs(remaining))} to reach zero.</p>` : '<p class="text-sm text-green-600 dark:text-green-400 p-3 bg-green-50 dark:bg-green-900/30 rounded-lg">✅ Perfect! Every dollar is allocated.</p>'}
+                        </div>
+                    `;
+                    break;
+                    
+                case 'envelope':
+                    const categoryTotals = {};
+                    state.expenses.forEach(e => {
+                        categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
+                    });
+                    content = `
+                        <h4 class="text-lg font-bold mb-4 text-gray-800 dark:text-white">Envelope Method - Category Spending</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${Object.entries(categoryTotals).map(([cat, amt]) => `
+                                <div class="p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-xl shadow-lg">
+                                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">${cat}</p>
+                                    <p class="text-2xl font-bold text-gray-800 dark:text-white">${formatCurrency(amt)}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    break;
+                    
+                case 'pay-yourself':
+                    const savingsGoal = totalIncome * 0.2;
+                    const afterSavings = totalIncome - savingsGoal;
+                    content = `
+                        <h4 class="text-lg font-bold mb-4 text-gray-800 dark:text-white">Pay Yourself First</h4>
+                        <div class="space-y-4">
+                            <div class="p-6 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Savings Goal (20%)</p>
+                                <p class="text-3xl font-bold text-purple-600 dark:text-purple-400">${formatCurrency(savingsGoal)}</p>
+                            </div>
+                            <div class="p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Available to Spend</p>
+                                <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">${formatCurrency(afterSavings)}</p>
+                            </div>
+                            <div class="p-6 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700 dark:to-gray-800 rounded-xl shadow-lg">
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-1">Current Spending</p>
+                                <p class="text-3xl font-bold text-gray-800 dark:text-white">${formatCurrency(totalExpenses)}</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                    
+                default:
+                    content = `<p class="text-gray-600 dark:text-gray-400">Select a budget method to see details.</p>`;
+            }
+            
+            detailsEl.innerHTML = content;
+        }
+
+        function calculateTotalIncome() {
+            return state.income.reduce((sum, i) => sum + i.amount, 0);
+        }
+
+        function calculateTotalExpenses() {
+            return state.expenses.reduce((sum, e) => sum + e.amount, 0);
+        }
+
+        function calculateBalance() {
+            return calculateTotalIncome() - calculateTotalExpenses();
+        }
+
+        function updateUI() {
+            const totalIncome = calculateTotalIncome();
+            const totalExpenses = calculateTotalExpenses();
+            const balance = calculateBalance();
+            
+            document.getElementById('totalIncome').textContent = formatCurrency(totalIncome);
+            document.getElementById('totalExpenses').textContent = formatCurrency(totalExpenses);
+            document.getElementById('balance').textContent = formatCurrency(balance);
+            document.getElementById('badgeCount').textContent = state.achievements.length;
+            
+            renderIncomeList();
+            renderExpenseList();
+            updateCharts();
+            renderAchievements();
+            updateBudgetDetails();
+            
+            document.getElementById('currencySelect').value = state.currency;
+            document.getElementById('dateFormat').value = state.dateFormat;
+            document.getElementById('budgetMethod').value = state.budgetMethod;
+            document.getElementById('dailyReminder').checked = state.settings.dailyReminder;
+            document.getElementById('budgetAlert').checked = state.settings.budgetAlert;
+            document.getElementById('savingsMilestone').checked = state.settings.savingsMilestone;
+        }
+
+        let categoryChart, trendChart, budgetChart;
+
+        function initCharts() {
+            const isDark = state.theme === 'dark';
+            const textColor = isDark ? '#9ca3af' : '#4b5563';
+            const gridColor = isDark ? '#374151' : '#e5e7eb';
+            
+            Chart.defaults.color = textColor;
+            Chart.defaults.borderColor = gridColor;
+            
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, padding: 15, font: { size: 12 } } }
+                    }
+                }
+            });
+
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(trendCtx, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } },
+                        x: { ticks: { color: textColor }, grid: { color: gridColor } }
+                    },
+                    plugins: {
+                        legend: { labels: { color: textColor, padding: 15, font: { size: 12 } } }
+                    }
+                }
+            });
+
+            const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+            budgetChart = new Chart(budgetCtx, {
+                type: 'pie',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, padding: 15, font: { size: 12 } } }
+                    }
+                }
+            });
+
+            updateCharts();
+        }
+
+        function updateCharts() {
+            updateCategoryChart();
+            updateTrendChart();
+            updateBudgetChart();
+        }
+
+        function updateCategoryChart() {
+            const categoryTotals = {};
+            state.expenses.forEach(e => {
+                categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
+            });
+
+            const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#6366f1', '#14b8a6'];
+            
+            categoryChart.data.labels = Object.keys(categoryTotals);
+            categoryChart.data.datasets[0].data = Object.values(categoryTotals);
+            categoryChart.data.datasets[0].backgroundColor = colors.slice(0, Object.keys(categoryTotals).length);
+            categoryChart.update();
+        }
+
+        function updateTrendChart() {
+            const last6Months = [];
+            const now = new Date();
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                last6Months.push(d.toISOString().slice(0, 7));
+            }
+
+            const incomeByMonth = {};
+            const expensesByMonth = {};
+            
+            last6Months.forEach(m => {
+                incomeByMonth[m] = 0;
+                expensesByMonth[m] = 0;
+            });
+
+            state.income.forEach(i => {
+                const month = i.date.slice(0, 7);
+                if (incomeByMonth.hasOwnProperty(month)) {
+                    incomeByMonth[month] += i.amount;
+                }
+            });
+
+            state.expenses.forEach(e => {
+                const month = e.date.slice(0, 7);
+                if (expensesByMonth.hasOwnProperty(month)) {
+                    expensesByMonth[month] += e.amount;
+                }
+            });
+
+            trendChart.data.labels = last6Months.map(m => {
+                const parts = m.split('-');
+                return new Date(parts[0], parts[1] - 1).toLocaleDateString(state.dateFormat, { month: 'short', year: '2-digit' });
+            });
+            trendChart.data.datasets = [
+                {
+                    label: 'Income',
+                    data: last6Months.map(m => incomeByMonth[m]),
+                    backgroundColor: '#10b981'
+                },
+                {
+                    label: 'Expenses',
+                    data: last6Months.map(m => expensesByMonth[m]),
+                    backgroundColor: '#ef4444'
+                }
+            ];
+            trendChart.update();
+        }
+
+        function updateBudgetChart() {
+            const totalIncome = calculateTotalIncome();
+            if (state.budgetMethod === '50-30-20') {
+                budgetChart.data.labels = ['Needs (50%)', 'Wants (30%)', 'Savings (20%)'];
+                budgetChart.data.datasets[0].data = [
+                    totalIncome * 0.5,
+                    totalIncome * 0.3,
+                    totalIncome * 0.2
+                ];
+                budgetChart.data.datasets[0].backgroundColor = ['#10b981', '#3b82f6', '#8b5cf6'];
+            } else {
+                const totalExpenses = calculateTotalExpenses();
+                const balance = totalIncome - totalExpenses;
+                budgetChart.data.labels = ['Expenses', 'Remaining'];
+                budgetChart.data.datasets[0].data = [totalExpenses, balance > 0 ? balance : 0];
+                budgetChart.data.datasets[0].backgroundColor = ['#ef4444', '#10b981'];
+            }
+            budgetChart.update();
+        }
+
+        const achievementDefinitions = [
+            { id: 'first_income', name: 'First Income', desc: 'Log your first income', icon: '💵', check: () => state.income.length >= 1 },
+            { id: 'first_expense', name: 'First Expense', desc: 'Log your first expense', icon: '📝', check: () => state.expenses.length >= 1 },
+            { id: 'positive_balance', name: 'In The Black', desc: 'Maintain positive balance', icon: '✅', check: () => calculateBalance() > 0 },
+            { id: 'saver_100', name: 'Century Saver', desc: 'Save $100 or more', icon: '💯', check: () => calculateBalance() >= 100 },
+            { id: 'saver_1000', name: 'Grand Saver', desc: 'Save $1000 or more', icon: '🏆', check: () => calculateBalance() >= 1000 },
+            { id: 'expense_tracker', name: 'Expense Tracker', desc: 'Log 50 expenses', icon: '📊', check: () => state.expenses.length >= 50 },
+            { id: 'income_tracker', name: 'Income Pro', desc: 'Log 20 income entries', icon: '💼', check: () => state.income.length >= 20 },
+            { id: 'organized', name: 'Well Organized', desc: 'Use 5 different categories', icon: '🎯', check: () => {
+                const cats = new Set(state.expenses.map(e => e.category));
+                return cats.size >= 5;
+            }},
+        ];
+
+        function checkAchievements() {
+            achievementDefinitions.forEach(achievement => {
+                if (achievement.check() && !state.achievements.find(a => a.id === achievement.id)) {
+                    state.achievements.push({
+                        id: achievement.id,
+                        name: achievement.name,
+                        earnedAt: new Date().toISOString()
+                    });
+                    showNotification(`🏆 Achievement Unlocked: ${achievement.name}!`, 'success');
+                    saveState();
+                }
+            });
+        }
+
+        function renderAchievements() {
+            const list = document.getElementById('achievementsList');
+            const earned = state.achievements.map(a => a.id);
+            
+            list.innerHTML = achievementDefinitions.map(ach => {
+                const isEarned = earned.includes(ach.id);
+                return `
+                    <div class="flex items-center space-x-3 p-3 rounded-xl ${isEarned ? 'bg-gradient-to-r from-yellow-50 to-yellow-100 dark:from-yellow-900 dark:to-yellow-800' : 'bg-gray-100 dark:bg-gray-700'} ${isEarned ? 'badge shadow-lg' : 'opacity-50'} transition-all">
+                        <span class="text-3xl">${ach.icon}</span>
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-800 dark:text-white">${ach.name}</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">${ach.desc}</p>
+                        </div>
+                        ${isEarned ? '<span class="text-yellow-500 text-2xl">✓</span>' : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function checkBudgetAlerts() {
+            if (!state.settings.budgetAlert) return;
+            
+            const totalIncome = calculateTotalIncome();
+            const totalExpenses = calculateTotalExpenses();
+            const ratio = totalExpenses / totalIncome;
+            
+            if (ratio > 0.9) {
+                showNotification('⚠️ Warning: You have spent 90% of your income!', 'warning');
+            } else if (ratio > 0.8) {
+                showNotification('⚠️ You have spent 80% of your income.', 'warning');
+            }
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            applyTheme();
+            saveState();
+            initCharts();
+        }
+
+        function applyTheme() {
+            if (state.theme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').textContent = '☀️';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').textContent = '🌙';
+            }
+        }
+
+        function exportCSV() {
+            const headers = ['Date', 'Type', 'Description', 'Category', 'Amount'];
+            const rows = [
+                ...state.income.map(i => [i.date, 'Income', i.source, '', i.amount]),
+                ...state.expenses.map(e => [e.date, 'Expense', e.description, e.category, -e.amount])
+            ].sort((a, b) => new Date(b[0]) - new Date(a[0]));
+            
+            const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+            downloadFile(csv, 'budget_export.csv', 'text/csv');
+            showNotification('CSV exported successfully! 📥', 'success');
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(20);
+            doc.text('Budget Pro Report', 20, 20);
+            
+            doc.setFontSize(12);
+            doc.text(`Generated: ${new Date().toLocaleDateString(state.dateFormat)}`, 20, 30);
+            
+            let y = 45;
+            doc.text(`Total Income: ${formatCurrency(calculateTotalIncome())}`, 20, y);
+            y += 10;
+            doc.text(`Total Expenses: ${formatCurrency(calculateTotalExpenses())}`, 20, y);
+            y += 10;
+            doc.text(`Balance: ${formatCurrency(calculateBalance())}`, 20, y);
+            y += 15;
+            
+            doc.text('Recent Transactions:', 20, y);
+            y += 10;
+            
+            const recent = [...state.income.map(i => ({ ...i, type: 'Income' })), ...state.expenses.map(e => ({ ...e, type: 'Expense' }))]
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 20);
+            
+            recent.forEach(t => {
+                if (y > 270) {
+                    doc.addPage();
+                    y = 20;
+                }
+                const desc = t.type === 'Income' ? t.source : t.description;
+                doc.text(`${t.date} - ${t.type}: ${desc} - ${formatCurrency(t.amount)}`, 20, y);
+                y += 7;
+            });
+            
+            doc.save('budget_report.pdf');
+            showNotification('PDF exported successfully! 📄', 'success');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure? This will delete ALL your data permanently!')) {
+                if (confirm('Really sure? This cannot be undone!')) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            }
+        }
+
+        function formatCurrency(amount) {
+            const symbol = currencySymbols[state.currency] || ';
+            return `${symbol}${Math.abs(amount).toFixed(2)}`;
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString(state.dateFormat);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showNotification(message, type = 'info') {
+            const colors = {
+                success: 'bg-gradient-to-r from-green-500 to-green-600',
+                warning: 'bg-gradient-to-r from-yellow-500 to-yellow-600',
+                error: 'bg-gradient-to-r from-red-500 to-red-600',
+                info: 'bg-gradient-to-r from-blue-500 to-blue-600'
+            };
+            
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 ${colors[type]} text-white px-6 py-4 rounded-xl shadow-2xl z-50 slide-enter max-w-sm`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateY(-10px)';
+                notification.style.transition = 'all 0.3s';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                switchTab('expenses');
+                document.getElementById('expenseDescription').focus();
+            }
+            
+            if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+                e.preventDefault();
+                switchTab('income');
+                document.getElementById('incomeSource').focus();
+            }
+            
+            if (e.key === 'Escape') {
+                const search = document.getElementById('expenseSearch');
+                if (search.value) {
+                    search.value = '';
+                    filterExpenses();
+                }
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', init);
+
+        window.deleteIncome = deleteIncome;
+        window.deleteExpense = deleteExpense;
+    </script>
+</body>
+</html>
